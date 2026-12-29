@@ -736,6 +736,11 @@ html,body{background:#000}
 .oic{flex-wrap:wrap}.oic .gatx{flex:1 1 180px}
 .oicbtn{display:block;text-align:center;text-decoration:none;margin-top:10px;padding:12px}
 .linkbtn{background:none;border:0;color:#555;text-decoration:underline;font-size:12px;padding:0}
+
+/* build 87: device code kept safe + old code */
+.oldc{border:1px solid #ddd;border-radius:12px;padding:12px;margin:14px 0 4px;text-align:left}.oldc .oldt{display:block;font-size:15px;font-weight:800;color:#111}.oldc span{display:block;font-size:12.5px;color:#666;margin-top:2px;line-height:1.4}
+.oldrow{display:flex;gap:8px;margin-top:9px}.oldrow input{flex:1;min-width:0;margin:0;text-transform:uppercase;letter-spacing:1px;font-variant-numeric:tabular-nums}.oldbtn{background:#111;color:#F5C21B;border:0;border-radius:10px;padding:0 16px;font-weight:800;font-size:14px;flex:none}
+.mycode{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#111;color:#F5C21B;border:1.5px solid #F5C21B;border-radius:12px;padding:11px 13px;margin:8px 0}.mycode span{display:block;font-size:11.5px;color:#ddd}.mycode b{display:block;font-size:19px;letter-spacing:1.5px;font-variant-numeric:tabular-nums}.mycode button{background:#F5C21B;color:#111;border:0;border-radius:9px;padding:8px 13px;font-weight:800;flex:none}
 </style>
 </head>
 <body class="pc">
@@ -3626,7 +3631,7 @@ function refreshPrice(id){if(id!==baseId(id)||hasCaps(prodById(id))){refreshCard
 /* ================= profile ================= */
 function profMissing(){return PROFILE_FIELDS.filter(function(f){return f[2]&&!String(prof[f[0]]||"").trim()}).map(function(f){return f[1]})}
 function profErrors(){var e=[];if(prof.mobile&&digits(prof.mobile).length!==10)e.push("Mobile must be 10 digits");if(prof.gstin&&String(prof.gstin).trim().length!==15)e.push("GSTIN must be 15 characters");if(prof.billpin&&!/^\d{6}$/.test(String(prof.billpin).trim()))e.push("Billing PIN must be 6 digits");if(prof.shippin&&!/^\d{6}$/.test(String(prof.shippin).trim()))e.push("Delivery PIN must be 6 digits");return e}
-function renderProfile(after){var h='<h2>My Details</h2><div class="bar muted">Fill once. Saved on this device and printed on every PO. Used in '+hist.length+' order(s) so far.</div><div class="bar">';
+function renderProfile(after){var h='<h2>My Details</h2>'+(MODE==="dealer"?'<div class="mycode"><div><span>Your device code &middot; keep it safe</span><b>'+fmtCode(DEVCODE)+'</b></div><button data-a="copy-code">Copy</button></div>':'')+'<div class="bar muted">Fill once. Saved on this device and printed on every PO. Used in '+hist.length+' order(s) so far.</div><div class="bar">';
  PROFILE_FIELDS.forEach(function(f){var k=f[0],v=prof[k]||"",t=f[3];h+='<label class="'+(f[2]?"req":"")+'">'+f[1]+'</label>';
   if(t==="area")h+='<textarea data-p="'+k+'">'+esc(v)+'</textarea>';
   else if(t==="state")h+='<select data-p="state"><option value="">&mdash; Select &mdash;</option>'+STATES.map(function(x){return '<option'+(v===x?" selected":"")+'>'+x+'</option>'}).join("")+'</select>';
@@ -3778,11 +3783,19 @@ function renderHist(){var h=installCard()+'<h2>My Orders</h2><div class="bar mut
 function renderHelp(){var s=DATA.settings;$("#main").innerHTML='<h2>How to use</h2><div class="bar help"><b>1.</b> Tap <b>My Details</b> once and fill your company, GSTIN, licence, address and State. They stay saved.<br><b>2.</b> Scroll the products, set <b>Qty</b>, tap <b>Add to cart</b>. Within '+esc(s.homeState)+' you can untick <b>Stamping</b> if not needed.<br><b>3.</b> Tap <b>Checkout</b>: your Purchase Order with Grand Total appears.<br><b>4.</b> Attach your <b>payment screenshot</b> from the gallery and the UTR number.<br><b>5.</b> <b>Share / Save PDF</b>, then <b>WhatsApp to Dispatch</b> (attach the PDF) and <b>Email</b>.<br><br>Prices update automatically when you have internet. Current price list: <b>'+esc(s.priceRef)+'</b>, '+fmtDT(DATA.version)+'. '+esc(note2())+'.<br><br>Faulty unit received? Call <b>Service Support '+esc(s.service)+'</b>.<br>Dispatch: <b>'+esc(s.dispatch)+'</b> &middot; Email: '+esc(s.email)+'</div>'}
 /* ================= auto-update (dealer) ================= */
 /* ================= dealer authorization + sync (v4) ================= */
-var APP_BUILD=86, DEVCODE="", syncing=null, updAsked=false;
+var APP_BUILD=87, DEVCODE="", syncing=null, updAsked=false;
 var CODE_ABC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function normCode(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
 function fmtCode(c){c=normCode(c);return c.slice(0,5)+"-"+c.slice(5)}
 function newCode(){var a=new Uint32Array(10),o="";try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<10;i++)a[i]=Math.floor(Math.random()*4294967296)}for(var j=0;j<10;j++)o+=CODE_ABC[a[j]%CODE_ABC.length];return o}
+/* build 87: the device code is kept in two stores, and the phone is asked to keep the app's storage */
+function saveCode(c){DEVCODE=c;sSet("device_code",c);lsSet("device_code",c)}
+function keepStorage(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(function(p){if(!p)return navigator.storage.persist()}).catch(function(){})}catch(e){}}
+function useOldCode(){var i=$("#old-code"),c=normCode(i&&i.value);if(c.length!==10){toast("Type the 10-character code, e.g. 2TMB8-9MNAN");return}if(c===DEVCODE){regCheck(false);return}
+ var b=$('[data-a="old-code"]');if(b){b.disabled=true;b.textContent="..."}
+ fetch(WEB?"nisan-data.json":DATA.settings.updateUrl,{cache:"no-cache"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var prev=DEVCODE,o=null;DEVCODE=c;try{o=j&&j.keys?openPackage(j):null}catch(e){o=null}DEVCODE=prev;
+  if(!o){regMsg="Code "+fmtCode(c)+" is not active. Check the code in your WhatsApp chat, or send your new code to "+(DATA.settings.supplier||"NISAN")+".";renderRegister();return}
+  saveCode(c);regMsg="";toast("Welcome back \u2013 your old code is active");renderRegister();regCheck(false)}).catch(function(){if(b){b.disabled=false;b.textContent="USE"}toast("No internet. Please connect and try again.")})}
 function idOf(c){return sha256("NISAN-id|"+normCode(c)).slice(0,24)}
 function randHex(n){var a=new Uint8Array(n),s="";try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<n;i++)a[i]=Math.floor(Math.random()*256)}for(var j=0;j<n;j++)s+=("0"+a[j].toString(16)).slice(-2);return s}
 function wrapKey(K,code){return b64(xorKS(u8(K),"NISAN-wrap|"+normCode(code)))}
@@ -3824,7 +3837,8 @@ function renderRegister(){var s=DATA.settings;$("#app").innerHTML='<div class="g
  '<label for="reg-name">Your company name</label><input id="reg-name" placeholder="e.g. Shree Ganesh Scales" value="'+esc(prof.company||(REGREF&&REGREF.n)||"")+'">'+
  '<button class="wa gbtn" data-a="reg-wa">Send code to '+esc(s.supplier||"NISAN")+' on WhatsApp</button>'+
  '<button class="b-main gbtn" data-a="reg-check">Check access</button>'+
- '<p class="gnote"><b>1.</b> Send this code to '+esc(s.supplier||"NISAN")+'. <b>2.</b> When they confirm activation, tap <b>Check access</b> (internet needed).</p></div></div>')}
+ '<p class="gnote"><b>1.</b> Send this code to '+esc(s.supplier||"NISAN")+'. <b>2.</b> When they confirm activation, tap <b>Check access</b> (internet needed).</p>'+
+ '<div class="oldc"><div class="oldt">Already registered before?</div><span>Type your old code from your WhatsApp chat with '+esc(s.supplier||"NISAN")+' &ndash; no need to wait for activation.</span><div class="oldrow"><input id="old-code" maxlength="11" placeholder="XXXXX-XXXXX" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="oldbtn" data-a="old-code">USE</button></div></div></div></div>')}
 function regCheck(auto){var b=$('[data-a="reg-check"]');if(b){b.disabled=true;b.textContent="Checking..."}
  syncNow().then(function(st){if(st==="ok"||st==="same"){if(DATA.products&&DATA.products.length){view="shop";render();return}}
   if(b){b.disabled=false;b.textContent="Check access"}
@@ -4077,7 +4091,7 @@ function renderSetup(){var h='<header class="appbar"><div class="blogo"></div><d
  $("#app").innerHTML=h}
 /* ================= backup ================= */
 function backup(){var b=new Blob([JSON.stringify({app:"NISAN-backup",at:new Date().toISOString(),profile:prof,history:hist,cart:cart,device:DEVCODE})],{type:"application/json"});download(b,"NISAN_my_backup_"+fmtDate(new Date())+".json");toast("Backup saved to Downloads")}
-function restore(file){var fr=new FileReader();fr.onload=function(){try{var j=JSON.parse(fr.result);if(j.app!=="NISAN-backup")throw 0;if(!confirm("Restore details and "+(j.history||[]).length+" order(s) from this backup? Current data on this device will be replaced."))return;prof=j.profile||{};hist=j.history||[];cart=j.cart||{};if(j.device&&normCode(j.device).length===10){DEVCODE=normCode(j.device);sSet("device_code",DEVCODE)}saveProf();saveHist();saveCart();toast("Backup restored");render()}catch(e){toast("Not a valid NISAN backup file")}};fr.readAsText(file)}
+function restore(file){var fr=new FileReader();fr.onload=function(){try{var j=JSON.parse(fr.result);if(j.app!=="NISAN-backup")throw 0;if(!confirm("Restore details and "+(j.history||[]).length+" order(s) from this backup? Current data on this device will be replaced."))return;prof=j.profile||{};hist=j.history||[];cart=j.cart||{};if(j.device&&normCode(j.device).length===10){saveCode(normCode(j.device))}saveProf();saveHist();saveCart();toast("Backup restored");render()}catch(e){toast("Not a valid NISAN backup file")}};fr.readAsText(file)}
 /* ================= events ================= */
 document.addEventListener("click",function(ev){var el=ev.target.closest("[data-sg],[data-goto],[data-dlw],[data-dle],[data-dld],[data-bks],[data-a],[data-f],[data-dq],[data-add],[data-rm],[data-hp],[data-hr],[data-ho],[data-up],[data-dn],[data-ed],[data-del],[data-admb],[data-ds],[data-cap],[data-lic],[data-cqd],[data-cinfo]");if(!el)return;var a=el.dataset.a;
  if(a==="ov-bg"&&ev.target!==el)return;
@@ -4121,6 +4135,7 @@ document.addEventListener("click",function(ev){var el=ev.target.closest("[data-s
   case "copy-code":try{navigator.clipboard.writeText(fmtCode(DEVCODE)).then(function(){toast("Code copied")},function(){toast(fmtCode(DEVCODE))})}catch(e){toast(fmtCode(DEVCODE))}break;
   case "reg-wa":var rn=($("#reg-name")||{}).value||"";if(rn){prof.company=rn.trim();saveProf()}var w=digits(DATA.settings.regWa||DATA.settings.dispatch);if(w.length===10)w="91"+w;window.open("https://wa.me/"+w+"?text="+encodeURIComponent("NISAN dealer app registration\nDevice code: "+fmtCode(DEVCODE)+(rn?"\nDealer: "+rn.trim():"")+(REGREF&&REGREF.ref?"\nRef: "+REGREF.ref:"")),"_blank");break;
   case "reg-check":regCheck(false);break;
+  case "old-code":useOldCode();break;
   case "reg-here":regHere=true;renderRegister();break;
   case "app-update":closeOv();doAppUpdate();break;
   case "adm-dealers":view="adm-dealers";render();break;
@@ -4198,7 +4213,7 @@ window.addEventListener("resize",device);
 function boot(){device();
  var key=MODE==="master"?"master_data":"catalog";
  Promise.all([sGet(key),sGet("profile"),sGet("cart"),sGet("history"),sGet("master_meta"),sGet("device_code"),sGet("reg_ref")]).then(function(r){
-  DEVCODE=normCode(r[5]||"");if(DEVCODE.length!==10){DEVCODE=newCode();sSet("device_code",DEVCODE)}
+  DEVCODE=normCode(r[5]||lsGet("device_code")||"");if(DEVCODE.length!==10)DEVCODE=newCode();saveCode(DEVCODE);keepStorage();
   REGREF=r[6]||null;try{var qp=new URLSearchParams(location.search);if(qp.get("ref")){REGREF={ref:qp.get("ref"),n:qp.get("n")||""};sSet("reg_ref",REGREF);history.replaceState(null,"",location.pathname)}}catch(e){}
   var saved=r[0];if(saved&&saved.version&&saved.products&&(MODE==="master"?saved.version>=DATA.version:saved.version>DATA.version)){if(MODE==="dealer"&&!WEB)saved.settings.dataKey=DATA.settings.dataKey;DATA=saved}
   if(WEB&&MODE==="dealer"&&!(DATA.products&&DATA.products.length))view="register";if(MODE==="master"&&!(DATA.products&&DATA.products.length))view="setup";
